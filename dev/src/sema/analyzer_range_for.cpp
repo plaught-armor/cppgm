@@ -96,8 +96,8 @@ void Analyzer::range_for(const syntax::RangeForStmt& loop, Scope* scope)
 			body_ = body;
 			unevaluated_ = unevaluated;
 			Specifiers declared;
-			this->specifiers(loop.specifiers, scope, declared, false);
-			if (declared.type == nullptr || holds_auto(declared.type))
+			this->specifiers(loop.specifiers, scope, declared, false, cxx17_);
+			if (declared.type == nullptr || declared.deduction != nullptr || holds_auto(declared.type))
 			{
 				// Deferred whole by the enclosing statement.
 				defer_reserved_call(deferred_at);
@@ -142,11 +142,29 @@ void Analyzer::range_for_names(const syntax::RangeForStmt& loop, Scope* block)
 	expression(loop.range, block);
 	const bool names_dependent = names_.dependent_uses() != uses;
 	Specifiers specifiers;
-	this->specifiers(loop.specifiers, block, specifiers, false);
+	this->specifiers(loop.specifiers, block, specifiers, false, cxx17_);
 	if (specifiers.type == nullptr)
 		error(loop.location, "range-based for declaration without a type");
 	const Type* type = specifiers.type;
-	if (type == auto_placeholder_)
+	if (specifiers.deduction != nullptr)
+	{
+		// C++17's placeholder for a deduced class type (7.1.7.5): deduced
+		// from `*__begin` in range_for_equivalent. A template definition
+		// types the variable by a dependent placeholder, as it does another
+		// declaration's.
+		if (template_depth_ == 0)
+			error(loop.location, "unsupported range-based for deduction");
+		syntax::Initializer initializer = syntax::Initializer();
+		initializer.kind = syntax::InitializerKind::Assign;
+		initializer.expression = loop.range;
+		syntax::InitDeclarator declaration = syntax::InitDeclarator();
+		declaration.declarator = loop.declarator;
+		declaration.initializer = &initializer;
+		type = deduce_class_declaration(specifiers, declaration, block, loop.location);
+		if (type == nullptr)
+			return;
+	}
+	else if (type == auto_placeholder_)
 	{
 		const Type* element = nullptr;
 		const Type* dependent = nullptr;
@@ -753,7 +771,7 @@ void Analyzer::range_for_equivalent(const syntax::RangeForStmt& loop, Scope* blo
 	typed_element->flags |= kImplicit;
 	// `for-range-declaration = *__begin;`
 	Specifiers specifiers;
-	this->specifiers(loop.specifiers, block, specifiers, false);
+	this->specifiers(loop.specifiers, block, specifiers, false, cxx17_);
 	if (specifiers.type == nullptr)
 		error(location, "range-based for declaration without a type");
 	syntax::Initializer* initializer = implicit_node<syntax::Initializer>(location);
