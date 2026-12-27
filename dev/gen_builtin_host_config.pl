@@ -105,6 +105,26 @@ sub parse_include_paths {
     return @paths;
 }
 
+# The GCC version cppgm reports. From version 16, libstdc++ declares explicit
+# object parameters (`this _Self&&`) in every language mode for a compiler
+# reporting GCC 14 or later, and cppgm has none: such a host's macros report
+# the last GCC release before them.
+sub reported_gcc_version {
+    my ($macros) = @_;
+    return $macros if $macros =~ /^#define __clang__ /m;
+    return $macros if $macros !~ /^#define __GNUC__ (\d+)$/m || $1 < 16;
+    my %reported = (
+        __GNUC__ => "13",
+        __GNUG__ => "13",
+        __GNUC_MINOR__ => "3",
+        __GNUC_PATCHLEVEL__ => "0",
+        __GXX_ABI_VERSION => "1018",
+        __VERSION__ => "\"13.3.0\"",
+    );
+    $macros =~ s/^#define (\w+) .*$/exists($reported{$1}) ? "#define $1 $reported{$1}" : $&/gme;
+    return $macros;
+}
+
 sub main {
     my ($base_args_ref, $host_cxx, $stdlib_flags) = cxx_args();
     my @base_args = @{$base_args_ref};
@@ -130,6 +150,10 @@ sub main {
     die "cannot probe host C predefined macros\n"
         if !defined($c_predefined_probe) || $c_predefined_probe->{status} != 0 ||
            !defined($c_strict_probe) || $c_strict_probe->{status} != 0;
+
+    my ($gnu_macros, $strict_macros, $c_gnu_macros, $c_strict_macros) =
+        map { reported_gcc_version($_) }
+        ($predefined, $strict, $c_predefined_probe->{stdout}, $c_strict_probe->{stdout});
 
     my @include_paths;
     my $include_probe =
@@ -168,13 +192,13 @@ sub main {
     print "static const char kSearchDirs[] = ",
           raw_string_literal($search_dirs), ";\n";
     print "static const char kHostPredefinedMacros[] = ",
-          raw_string_literal($predefined), ";\n";
+          raw_string_literal($gnu_macros), ";\n";
     print "static const char kHostStrictPredefinedMacros[] = ",
-          raw_string_literal($strict), ";\n";
+          raw_string_literal($strict_macros), ";\n";
     print "static const char kHostCPredefinedMacros[] = ",
-          raw_string_literal($c_predefined_probe->{stdout}), ";\n";
+          raw_string_literal($c_gnu_macros), ";\n";
     print "static const char kHostStrictCPredefinedMacros[] = ",
-          raw_string_literal($c_strict_probe->{stdout}), ";\n";
+          raw_string_literal($c_strict_macros), ";\n";
     for my $paths (["kStandardIncludePaths", \@include_paths],
                    ["kCStandardIncludePaths", \@c_include_paths]) {
         print "static const char * const $paths->[0]\[\] = {\n";
