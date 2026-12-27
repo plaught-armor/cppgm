@@ -1,0 +1,33 @@
+preproc 1
+sof tests/preproc/300-include-after-line.t
+simple inline KW_INLINE
+simple int KW_INT
+identifier found_beside_the_source
+simple ( OP_LPAREN
+simple ) OP_RPAREN
+simple { OP_LBRACE
+simple return KW_RETURN
+literal 0 int 00000000
+simple ; OP_SEMICOLON
+simple } OP_RBRACE
+simple static_assert KW_STATIC_ASSERT
+simple ( OP_LPAREN
+literal 6 int 06000000
+simple == OP_EQ
+literal 6 int 06000000
+simple , OP_COMMA
+literal "the presumed line" array of 18 char 7468652070726573756D6564206C696E6500
+simple ) OP_RPAREN
+simple ; OP_SEMICOLON
+simple int KW_INT
+identifier main
+simple ( OP_LPAREN
+simple ) OP_RPAREN
+simple { OP_LBRACE
+simple return KW_RETURN
+identifier found_beside_the_source
+simple ( OP_LPAREN
+simple ) OP_RPAREN
+simple ; OP_SEMICOLON
+simple } OP_RBRACE
+eof

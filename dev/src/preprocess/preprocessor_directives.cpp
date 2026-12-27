@@ -614,8 +614,10 @@ SourceFile* Preprocessor::find_include(
 			return match;
 	}
 
-	// The course profile uses the presumed filename and falls back
-	// to the working directory. The C profile uses the path that named
+	// The course profile uses the presumed filename, then for a quoted name
+	// the path that named this inclusion (a #line of generated source often
+	// names a file elsewhere, where GCC and Clang do not look), and falls
+	// back to the working directory. The C profile uses the path that named
 	// this inclusion and searches the configured quote and angle paths.
 	const SourceInclusion& inclusion = source_.current_inclusion();
 	const std::string& current = c_source ? inclusion.entry_name() : inclusion.presumed_name;
@@ -625,8 +627,19 @@ SourceFile* Preprocessor::find_include(
 	if (SourceFile* match = files_.open(path))
 		return match;
 	if (!angle)
+	{
+		const std::string& entry = inclusion.entry_name();
+		if (!c_source && entry != current)
+		{
+			const std::size_t end = entry.rfind('/');
+			path.assign(entry, 0, end == std::string::npos ? 0 : end + 1);
+			path.append(name);
+			if (SourceFile* match = files_.open(path))
+				return match;
+		}
 		if (SourceFile* match = search(start))
 			return match;
+	}
 	return c_source || slash == std::string::npos ? nullptr : files_.open(path = name);
 }
 
