@@ -1,0 +1,17 @@
+// An explicit specialization does not take always_inline from its primary
+// template: another unit may define it.
+struct Value {
+  int number;
+  template<class T> __attribute__((always_inline)) inline T to() const { return T(number); }
+};
+template<class T> struct Holder {
+  __attribute__((always_inline)) inline int kind() const { return 1; }
+};
+template<> long Value::to<long>() const;
+template<> int Holder<long>::kind() const;
+int main() {
+  Value value = { 3 };
+  Holder<int> plain;
+  Holder<long> special;
+  return !(value.to<int>() == 3 && value.to<long>() == 30 && plain.kind() == 1 && special.kind() == 2);
+}

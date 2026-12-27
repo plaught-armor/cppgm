@@ -137,9 +137,7 @@ lowir::Value FunctionLowering::member_callee(
 			(function->is_final || sema::ClassOf(function->owner->entity->type)->is_final)))
 	{
 		signature = lowir::kNoId;
-		const sema::FunctionEntity* pattern = sema::PatternOf(function);
-		if (function->always_inline || (function->primary != nullptr && function->primary->always_inline) ||
-			(pattern != nullptr && pattern->always_inline))
+		if (sema::AlwaysInline(function))
 			return lowir::Value::symbol(lowering_.inline_copy(function));
 		lowering_.demand(function);
 		return lowir::Value::symbol(lowering_.function_symbol(function));

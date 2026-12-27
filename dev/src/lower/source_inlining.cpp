@@ -316,9 +316,7 @@ void ProgramLowering::mark_source_inline(const sema::FunctionEntity* function, l
 {
 	if (function->no_inline)
 		return;
-	const sema::FunctionEntity* pattern = function->instantiated ? sema::PatternOf(function) : nullptr;
-	if (!function->always_inline && (function->primary == nullptr || !function->primary->always_inline) &&
-		(pattern == nullptr || !pattern->always_inline))
+	if (!sema::AlwaysInline(function))
 		return;
 	if (!source_inlining_)
 		source_inlining_.reset(new SourceInlining(program_));

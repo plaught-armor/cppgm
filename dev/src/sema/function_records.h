@@ -619,6 +619,20 @@ inline FunctionEntity* PatternOf(const FunctionEntity* function)
 	return function->templ != nullptr ? function->templ->pattern : nullptr;
 }
 
+// GNU always_inline, its own or its template's. An explicit specialization
+// (14.7.3) is its own function: as GCC's, it does not take the attribute
+// from the primary template, whose body is not the one its calls run.
+inline bool AlwaysInline(const FunctionEntity* function)
+{
+	if (function->always_inline)
+		return true;
+	if (function->explicit_specialization)
+		return false;
+	const FunctionEntity* pattern = PatternOf(function);
+	return (function->primary != nullptr && function->primary->always_inline) ||
+		(pattern != nullptr && pattern->always_inline);
+}
+
 inline bool InlineOnlyDefinition(const FunctionEntity* function, bool c_source)
 {
 	if (c_source)

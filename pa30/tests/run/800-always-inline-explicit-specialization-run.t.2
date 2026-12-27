@@ -1,0 +1,9 @@
+struct Value {
+  int number;
+  template<class T> __attribute__((always_inline)) inline T to() const { return T(number); }
+};
+template<class T> struct Holder {
+  __attribute__((always_inline)) inline int kind() const { return 1; }
+};
+template<> long Value::to<long>() const { return number * 10; }
+template<> int Holder<long>::kind() const { return 2; }

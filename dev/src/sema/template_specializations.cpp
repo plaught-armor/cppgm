@@ -271,10 +271,12 @@ Binding* Analyzer::explicit_function_specialization(const Specifiers& specifiers
 	{
 		// A first specialization declaration replaces the class template's
 		// retained member definition; that pattern is no prior definition
-		// of this independently declared function.
+		// of this independently declared function. As GCC reads it, the
+		// member's always_inline goes with that definition.
 		function->defined = false;
 		function->body = nullptr;
 		function->inline_member = false;
+		function->always_inline = false;
 	}
 	function->deleted = (function->explicit_specialization && function->deleted) || deleted;
 	// A function template's explicit specialization is a function of its
